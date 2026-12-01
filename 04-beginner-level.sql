@@ -146,3 +146,26 @@ FROM Regions r
     JOIN Sales s ON r.region_id = s.region_id
 GROUP BY
     ROLLUP (r.region);
+
+-- 6. Number of Sales by Category
+-- Using ROLLUP , calculate:
+--     Number of sales per category
+--     Total number of sales
+-- Use:
+--     COUNT(*)
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT
+    CASE
+        WHEN GROUPING(c.category) = 1 THEN 'All Categories'
+        ELSE c.category
+    END AS category,
+    COUNT(*) AS no_of_sales
+FROM
+    Sales s
+    JOIN Products p ON s.product_id = p.product_id
+    JOIN Categories c ON p.category_id = c.category_id
+GROUP BY
+    ROLLUP (c.category);
