@@ -169,3 +169,38 @@ FROM
     JOIN Categories c ON p.category_id = c.category_id
 GROUP BY
     ROLLUP (c.category);
+
+-- 7. Sales by Region → City
+-- Using ROLLUP , calculate sales at three levels:
+--     Region + City
+--     Region
+--     Grand Total
+-- For example:
+--     North Lahore 500000
+--     North Islamabad 300000
+--     North NULL 800000
+--     South Karachi 900000
+--     South Hyderabad 200000
+--     South NULL 1100000
+--     NULL NULL 1900000
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'Grand Total'
+        ELSE r.region
+    END AS region,
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN NULL
+        WHEN GROUPING(r.city) = 1 THEN 'Region Total'
+        ELSE r.city
+    END AS city,
+    CAST(
+        SUM(s.amount) AS DECIMAL(12, 2)
+    ) AS total_sale_amount
+FROM Regions r
+    JOIN Sales s ON r.region_id = s.region_id
+GROUP BY
+    ROLLUP (r.region, r.city);
