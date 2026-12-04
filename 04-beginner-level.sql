@@ -204,3 +204,66 @@ FROM Regions r
     JOIN Sales s ON r.region_id = s.region_id
 GROUP BY
     ROLLUP (r.region, r.city);
+
+-- 8. Compare ROLLUP with Normal GROUP BY
+-- Write two queries.
+-- Query A
+-- Use:
+-- GROUP BY region, category
+-- Query B
+-- Use:
+-- GROUP BY ROLLUP(region, category)
+-- Compare the results.
+-- Answer:
+-- 1. What additional rows does ROLLUP produce?
+-- 2. What does the NULL in category represent?
+-- 3. What does the final NULL, NULL row represent?
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT r.region, c.category, SUM(s.amount) AS total_sales
+FROM
+    Sales s
+    JOIN Products p ON s.product_id = p.product_id
+    JOIN Categories c ON p.category_id = c.category_id
+    JOIN Regions r ON s.region_id = r.region_id
+GROUP BY
+    r.region,
+    c.category;
+
+SELECT
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'Grand Total'
+        ELSE r.region
+    END AS region,
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'Grand Total'
+        WHEN GROUPING(c.category) = 1 THEN 'Category Total'
+        ELSE c.category
+    END AS category,
+    SUM(s.amount) AS total_sales
+FROM
+    Sales s
+    JOIN Products p ON s.product_id = p.product_id
+    JOIN Categories c ON p.category_id = c.category_id
+    JOIN Regions r ON s.region_id = r.region_id
+GROUP BY
+    ROLLUP (r.region, c.category);
+
+-- 1. What additional rows does ROLLUP produce?
+-- ROLLUP produces two additional types of rows compared with normal GROUP BY:
+-- Regional subtotals: total sales across all categories within each region.
+-- Grand total: total sales across all regions and categories.
+
+-- 2. What does the NULL in category represent?
+-- When region contains a region name but category is NULL, it represents the regional subtotal.
+-- For example:
+-- region	category	total_sales
+-- North	Groceries	4950.00
+-- North	Stationery	21600.00
+-- North	Category Total	1696950.00
+-- The Category Total row combines all category sales within North
+
+-- 3. What does the final NULL, NULL row represent?
+-- The final NULL, NULL row represents the grand total of sales across all regions and categories.
