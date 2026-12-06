@@ -38,14 +38,14 @@ The scripts create five tables:
 
 ## Repository files
 
-| File                                | Contents                                                                                                                              |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `README.md`                         | Project overview, setup steps, schema guide, and exercises                                                                            |
-| `01-schema__data.sql`               | Creates `SalesAnalyticsDB` and all five tables                                                                                        |
-| `02-data-insertion-query.sql`       | Inserts the dimension data and generates 120 sales transactions                                                                       |
-| `03-verifying-schema.sql`           | Verifies expected row counts for all five tables and reports `PASS` or `FAIL`                                                         |
-| `04-beginner-level.sql`             | Implementations for beginner questions 1–8 using `ROLLUP`, `GROUPING()`, aggregate functions, and a comparison with normal `GROUP BY` |
-| `15 SQL ROLLUP & CUBE Practice.pdf` | The 15 practice questions (8 beginner and 7 intermediate)                                                                             |
+| File                                | Contents                                                                                                                                        |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                         | Project overview, setup steps, schema guide, and exercises                                                                                      |
+| `01-schema__data.sql`               | Creates `SalesAnalyticsDB` and all five tables                                                                                                  |
+| `02-data-insertion-query.sql`       | Inserts the dimension data and generates 120 sales transactions                                                                                 |
+| `03-verifying-schema.sql`           | Verifies expected row counts for all five tables and reports `PASS` or `FAIL`                                                                   |
+| `04-beginner-level.sql`             | Implementations for beginner questions 1–8 and intermediate question 9 using `ROLLUP`, `GROUPING()`, aggregate functions, and a window function |
+| `15 SQL ROLLUP & CUBE Practice.pdf` | The 15 practice questions (8 beginner and 7 intermediate)                                                                                       |
 
 Keep the SQL scripts and practice PDF together in the same project folder.
 
@@ -145,7 +145,7 @@ In this result, a `NULL` produced by `ROLLUP` represents an aggregated level, su
 
 ## Practice questions
 
-The accompanying PDF contains these 15 exercises. The current implementation file, `04-beginner-level.sql`, contains completed solutions for beginner questions 1–8. These queries use `ROLLUP` and `GROUPING()` for regional totals, region/category subtotals, category quantity totals, salesperson/region subtotals, regional averages, category sales counts, region/city subtotals, and grand totals. Question 8 compares normal `GROUP BY` with `ROLLUP` and explains the additional subtotal and grand-total rows. The `03-verifying-schema.sql` script checks the expected record counts. Continue attempting the remaining questions yourself before looking up syntax or asking for a hint.
+The accompanying PDF contains these 15 exercises. The current implementation file, `04-beginner-level.sql`, contains completed solutions for beginner questions 1–8 and intermediate question 9. The beginner queries use `ROLLUP` and `GROUPING()` for regional totals, region/category subtotals, category quantity totals, salesperson/region subtotals, regional averages, category sales counts, region/city subtotals, and grand totals. Question 8 compares normal `GROUP BY` with `ROLLUP` and explains the additional subtotal and grand-total rows. Question 9 combines `ROLLUP` with a window function to calculate each region/category row's percentage of the grand total, including regional subtotals and the overall total. The `03-verifying-schema.sql` script checks the expected record counts. Continue attempting the remaining questions yourself before looking up syntax or asking for a hint.
 
 ### Beginner — Questions 1–8
 
@@ -160,7 +160,7 @@ The accompanying PDF contains these 15 exercises. The current implementation fil
 
 ### Intermediate — Questions 9–15
 
-9. **Sales percentage of grand total** — combine `ROLLUP` with a window-function approach.
+9. **Sales percentage of grand total — completed** in `04-beginner-level.sql`. Uses `ROLLUP(r.region, c.category)` to calculate region/category sales, regional subtotals, and the grand total. A `CASE` expression with `GROUPING()` labels subtotal and grand-total rows; `MAX(...) OVER()` retrieves the grand-total amount for calculating each row's percentage of total sales.
 10. **`CUBE` on region and category** — return detail, region totals, category totals, and grand total.
 11. **Three-column `CUBE`** — aggregate by region, category, and salesperson.
 12. **Distinguish subtotals from grand total** — use `GROUPING()`.
@@ -230,7 +230,8 @@ These functions help distinguish a `NULL` introduced by a subtotal from a `NULL`
 - [x] Run the insertion script.
 - [x] Verify the record counts.
 - [x] Complete beginner questions 1–8 (`04-beginner-level.sql`).
-- [ ] Complete intermediate questions 9–12.
+- [x] Complete intermediate question 9 (`04-beginner-level.sql`).
+- [ ] Complete intermediate questions 10–12.
 - [ ] Complete intermediate questions 13–15.
 - [ ] Test your understanding by explaining the output of `ROLLUP`, `CUBE`, `GROUPING()`, and `GROUPING_ID()` without referring to notes.
 

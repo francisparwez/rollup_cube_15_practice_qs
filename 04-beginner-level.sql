@@ -267,3 +267,64 @@ GROUP BY
 
 -- 3. What does the final NULL, NULL row represent?
 -- The final NULL, NULL row represents the grand total of sales across all regions and categories.
+
+-- 9. Regional + Category Sales with Percentage of
+-- Grand Total
+-- Using ROLLUP , calculate:
+-- Region
+-- Category
+-- Total Sales
+-- Percentage of Grand Total
+-- For example:
+-- Region Category Sales % of Total
+-- ------- ------------- --------- ----------
+-- North Electronics 500000 25.0%
+-- North Furniture 200000 10.0%
+-- North NULL 700000 35.0%
+-- South Electronics 600000 30.0%
+-- ...
+-- NULL NULL 2000000 100.0%
+-- Challenge: Use a window function such as:
+-- SUM(...) OVER()
+-- alongside ROLLUP
+
+USE SalesAnalyticsDB;
+GO
+
+
+SELECT
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'Grand Total'
+        ELSE r.region
+    END AS Region,
+
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'Grand Total'
+        WHEN GROUPING(c.category) = 1 THEN 'Region Total'
+        ELSE c.category
+    END AS Category,
+
+    SUM(s.amount) AS Sales,
+
+    CAST(
+        SUM(s.amount) * 100.0 /
+        MAX(
+            CASE
+                WHEN GROUPING(r.region) = 1
+                 AND GROUPING(c.category) = 1
+                THEN SUM(s.amount)
+            END
+        ) OVER()
+        AS DECIMAL(5, 1)
+    ) AS [Percentage of Total]
+
+FROM dbo.Sales s
+INNER JOIN dbo.Regions r
+    ON s.region_id = r.region_id
+INNER JOIN dbo.Products p
+    ON s.product_id = p.product_id
+INNER JOIN dbo.Categories c
+    ON p.category_id = c.category_id
+
+GROUP BY
+    ROLLUP(r.region, c.category);
