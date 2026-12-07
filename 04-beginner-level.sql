@@ -328,3 +328,41 @@ INNER JOIN dbo.Categories c
 
 GROUP BY
     ROLLUP(r.region, c.category);
+
+-- 10. CUBE — Region and Category
+-- Using CUBE , calculate total sales by:
+--     Region
+--     Category
+-- Your result should contain all combinations:
+--     Region + Category
+--     Region
+--     Category
+--     Grand Total
+-- Think carefully about how this differs from:
+-- ROLLUP(region, category)
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN CASE
+            WHEN GROUPING(c.category) = 1 THEN 'Grand Total'
+            ELSE 'All Regions'
+        END
+        ELSE r.region
+    END AS Region,
+    CASE
+        WHEN GROUPING(c.category) = 1 THEN CASE
+            WHEN GROUPING(r.region) = 1 THEN 'Grand Total'
+            ELSE 'All Categories'
+        END
+        ELSE c.category
+    END AS Category,
+    SUM(s.amount) AS TotalSales
+FROM dbo.Sales s
+    JOIN dbo.Regions r ON s.region_id = r.region_id
+    JOIN dbo.Products p ON s.product_id = p.product_id
+    JOIN dbo.Categories c ON p.category_id = c.category_id
+GROUP BY
+    CUBE (r.region, c.category);

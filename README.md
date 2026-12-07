@@ -38,14 +38,14 @@ The scripts create five tables:
 
 ## Repository files
 
-| File                                | Contents                                                                                                                                        |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `README.md`                         | Project overview, setup steps, schema guide, and exercises                                                                                      |
-| `01-schema__data.sql`               | Creates `SalesAnalyticsDB` and all five tables                                                                                                  |
-| `02-data-insertion-query.sql`       | Inserts the dimension data and generates 120 sales transactions                                                                                 |
-| `03-verifying-schema.sql`           | Verifies expected row counts for all five tables and reports `PASS` or `FAIL`                                                                   |
-| `04-beginner-level.sql`             | Implementations for beginner questions 1–8 and intermediate question 9 using `ROLLUP`, `GROUPING()`, aggregate functions, and a window function |
-| `15 SQL ROLLUP & CUBE Practice.pdf` | The 15 practice questions (8 beginner and 7 intermediate)                                                                                       |
+| File                                | Contents                                                                                                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`                         | Project overview, setup steps, schema guide, and exercises                                                                                                  |
+| `01-schema__data.sql`               | Creates `SalesAnalyticsDB` and all five tables                                                                                                              |
+| `02-data-insertion-query.sql`       | Inserts the dimension data and generates 120 sales transactions                                                                                             |
+| `03-verifying-schema.sql`           | Verifies expected row counts for all five tables and reports `PASS` or `FAIL`                                                                               |
+| `04-beginner-level.sql`             | Implementations for beginner questions 1–8 and intermediate questions 9–10 using `ROLLUP`, `CUBE`, `GROUPING()`, aggregate functions, and a window function |
+| `15 SQL ROLLUP & CUBE Practice.pdf` | The 15 practice questions (8 beginner and 7 intermediate)                                                                                                   |
 
 Keep the SQL scripts and practice PDF together in the same project folder.
 
@@ -145,7 +145,7 @@ In this result, a `NULL` produced by `ROLLUP` represents an aggregated level, su
 
 ## Practice questions
 
-The accompanying PDF contains these 15 exercises. The current implementation file, `04-beginner-level.sql`, contains completed solutions for beginner questions 1–8 and intermediate question 9. The beginner queries use `ROLLUP` and `GROUPING()` for regional totals, region/category subtotals, category quantity totals, salesperson/region subtotals, regional averages, category sales counts, region/city subtotals, and grand totals. Question 8 compares normal `GROUP BY` with `ROLLUP` and explains the additional subtotal and grand-total rows. Question 9 combines `ROLLUP` with a window function to calculate each region/category row's percentage of the grand total, including regional subtotals and the overall total. The `03-verifying-schema.sql` script checks the expected record counts. Continue attempting the remaining questions yourself before looking up syntax or asking for a hint.
+The accompanying PDF contains these 15 exercises. The current implementation file, `04-beginner-level.sql`, contains completed solutions for beginner questions 1–8 and intermediate questions 9–10. The beginner queries use `ROLLUP` and `GROUPING()` for regional totals, region/category subtotals, category quantity totals, salesperson/region subtotals, regional averages, category sales counts, region/city subtotals, and grand totals. Question 8 compares normal `GROUP BY` with `ROLLUP` and explains the additional subtotal and grand-total rows. Intermediate Question 9 combines `ROLLUP` with a window function to calculate each grouping row's percentage of the grand total. Question 10 uses `CUBE` to return every grouping combination for region and category. The `03-verifying-schema.sql` script checks the expected record counts. Continue attempting the remaining questions yourself before looking up syntax or asking for a hint.
 
 ### Beginner — Questions 1–8
 
@@ -160,8 +160,8 @@ The accompanying PDF contains these 15 exercises. The current implementation fil
 
 ### Intermediate — Questions 9–15
 
-9. **Sales percentage of grand total — completed** in `04-beginner-level.sql`. Uses `ROLLUP(r.region, c.category)` to calculate region/category sales, regional subtotals, and the grand total. A `CASE` expression with `GROUPING()` labels subtotal and grand-total rows; `MAX(...) OVER()` retrieves the grand-total amount for calculating each row's percentage of total sales.
-10. **`CUBE` on region and category** — return detail, region totals, category totals, and grand total.
+9. **Sales percentage of grand total — completed** in `04-beginner-level.sql`. Uses `ROLLUP(r.region, c.category)` to return region/category sales, regional subtotals, and the grand total. A windowed `MAX(...) OVER()` retrieves the grand-total amount from the aggregated result, allowing each row's sales to be expressed as a percentage of the grand total.
+10. **`CUBE` on region and category — completed** in `04-beginner-level.sql`. Uses `CUBE(r.region, c.category)` to return all four grouping combinations: region/category detail, region subtotals across all categories, category subtotals across all regions, and the grand total. Uses nested `GROUPING()` checks to label aggregate rows as `All Regions`, `All Categories`, or `Grand Total`.
 11. **Three-column `CUBE`** — aggregate by region, category, and salesperson.
 12. **Distinguish subtotals from grand total** — use `GROUPING()`.
 13. **Understand `GROUPING_ID()`** — investigate the grouping IDs for a three-column `CUBE`.
@@ -217,6 +217,21 @@ GROUP BY CUBE (r.region, c.category, sp.salesperson)
 
 For three columns, there are `2^3 = 8` grouping sets: the full detail, each two-column combination, each one-column combination, and the grand total.
 
+For two columns:
+
+```sql
+GROUP BY CUBE (r.region, c.category)
+```
+
+there are `2^2 = 4` grouping sets:
+
+1. Region + category
+2. Region
+3. Category
+4. Grand total
+
+Unlike `ROLLUP`, `CUBE` is not limited to hierarchical prefixes; it includes the category-only grouping as well as the region-only grouping.
+
 ### `GROUPING()` and `GROUPING_ID()`
 
 - `GROUPING(column)` returns `1` when the column is omitted in the current aggregation row and `0` when it is included in the grouping level.
@@ -231,7 +246,8 @@ These functions help distinguish a `NULL` introduced by a subtotal from a `NULL`
 - [x] Verify the record counts.
 - [x] Complete beginner questions 1–8 (`04-beginner-level.sql`).
 - [x] Complete intermediate question 9 (`04-beginner-level.sql`).
-- [ ] Complete intermediate questions 10–12.
+- [x] Complete intermediate question 10 (`04-beginner-level.sql`).
+- [ ] Complete intermediate questions 11–12.
 - [ ] Complete intermediate questions 13–15.
 - [ ] Test your understanding by explaining the output of `ROLLUP`, `CUBE`, `GROUPING()`, and `GROUPING_ID()` without referring to notes.
 
@@ -245,8 +261,8 @@ These functions help distinguish a `NULL` introduced by a subtotal from a `NULL`
 - `GROUPING()` for identifying and labelling aggregation rows
 - Hierarchical subtotals by category, region, and salesperson
 - Category-level transaction counts using `COUNT(*)`
+- Window functions for calculating percentages of grand totals
 - `GROUPING_ID()` (covered in the remaining practice exercises)
-- Window functions
 - Date-based aggregation
 - Synthetic data generation and validation
 - Record-count verification with expected-versus-actual checks
