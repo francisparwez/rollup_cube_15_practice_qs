@@ -366,3 +366,50 @@ FROM dbo.Sales s
     JOIN dbo.Categories c ON p.category_id = c.category_id
 GROUP BY
     CUBE (r.region, c.category);
+
+-- 11. CUBE — Region, Category and
+-- Salesperson
+-- Using CUBE , calculate total sales across:
+--     region
+--     category
+--     salesperson
+-- You should obtain aggregations such as:
+--     Region + Category + Salesperson
+--     Region + Category
+--     Region + Salesperson
+--     Category + Salesperson
+--     Region
+--     Category
+--     Salesperson
+--     Grand Total
+-- Challenge: How many possible grouping combinations should CUBE produce?
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'All Regions'
+        ELSE r.region
+    END AS Region,
+    CASE
+        WHEN GROUPING(c.category) = 1 THEN 'All Categories'
+        ELSE c.category
+    END AS Category,
+    CASE
+        WHEN GROUPING(sp.salesperson) = 1 THEN 'All Salespeople'
+        ELSE sp.salesperson
+    END AS Salesperson,
+    SUM(s.amount) AS TotalSales
+FROM
+    dbo.Sales AS s
+    INNER JOIN dbo.Regions AS r ON s.region_id = r.region_id
+    INNER JOIN dbo.Products AS p ON s.product_id = p.product_id
+    INNER JOIN dbo.Categories AS c ON p.category_id = c.category_id
+    INNER JOIN dbo.Salespeople AS sp ON s.salesperson_id = sp.salesperson_id
+GROUP BY
+    CUBE (
+        r.region,
+        c.category,
+        sp.salesperson
+    );
