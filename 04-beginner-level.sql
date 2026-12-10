@@ -413,3 +413,54 @@ GROUP BY
         c.category,
         sp.salesperson
     );
+
+-- 12. Identify Subtotals vs Grand Total
+-- Using:
+-- CUBE(region, category)
+-- return:
+--     Region
+--     Category
+--     TotalSales
+-- Then add a fourth column called:
+--     Level
+-- It should display:
+--     Detail
+--     Region Subtotal
+--     Category Subtotal
+--     Grand Total
+-- Hint
+-- Research/use:
+--     GROUPING()
+-- You will need to distinguish between:
+--     NULL because of aggregation
+--     and
+--     NULL that actually exists in the underlying data
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'All Regions'
+        ELSE r.region
+    END AS Region,
+    CASE
+        WHEN GROUPING(c.category) = 1 THEN 'All Categories'
+        ELSE c.category
+    END AS Category,
+    SUM(s.amount) AS TotalSales,
+    CASE
+        WHEN GROUPING(r.region) = 1
+        AND GROUPING(c.category) = 1 THEN 'Grand Total'
+        WHEN GROUPING(r.region) = 1 THEN 'Category Subtotal'
+        WHEN GROUPING(c.category) = 1 THEN 'Region Subtotal'
+        ELSE 'Detail'
+    END AS Level
+FROM dbo.Sales AS s
+    INNER JOIN dbo.Regions AS r ON s.region_id = r.region_id
+    INNER JOIN dbo.Products AS p ON s.product_id = p.product_id
+    INNER JOIN dbo.Categories AS c ON p.category_id = c.category_id
+GROUP BY
+    CUBE (r.region, c.category)
+ORDER BY GROUPING(r.region), r.region, GROUPING(c.category), c.category;
+GO
