@@ -464,3 +464,73 @@ GROUP BY
     CUBE (r.region, c.category)
 ORDER BY GROUPING(r.region), r.region, GROUPING(c.category), c.category;
 GO
+
+-- 13. GROUPING_ID() Challenge
+-- Using:
+--     CUBE(region, category, salesperson)
+-- return:
+--     Region
+--     Category
+--     Salesperson
+--     TotalSales
+--     GroupingLevel
+-- Use:
+--     GROUPING_ID() to determine the aggregation level.
+--     Your goal is to understand why different combinations produce different GROUPING_ID() values.
+-- For example, investigate the meaning of values such as:
+--     0
+--     1
+--     2
+--     3
+--     4
+--     5
+--     6
+--     7
+-- Don't just memorize them—work out what each represents.
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT
+    CASE
+        WHEN GROUPING(r.region) = 1 THEN 'All Regions'
+        ELSE r.region
+    END AS Region,
+    CASE
+        WHEN GROUPING(c.category) = 1 THEN 'All Categories'
+        ELSE c.category
+    END AS Category,
+    CASE
+        WHEN GROUPING(sp.salesperson) = 1 THEN 'All Salespeople'
+        ELSE sp.salesperson
+    END AS Salesperson,
+    SUM(s.amount) AS TotalSales,
+    CASE GROUPING_ID (
+            r.region,
+            c.category,
+            sp.salesperson
+        )
+        WHEN 0 THEN 'Detail (Region + Category + Salesperson)'
+        WHEN 1 THEN 'Region + Category Subtotal'
+        WHEN 2 THEN 'Region + Salesperson Subtotal'
+        WHEN 3 THEN 'Region Subtotal'
+        WHEN 4 THEN 'Category + Salesperson Subtotal'
+        WHEN 5 THEN 'Category Subtotal'
+        WHEN 6 THEN 'Salesperson Subtotal'
+        WHEN 7 THEN 'Grand Total'
+    END AS AggregationLevel
+FROM
+    dbo.Sales AS s
+    INNER JOIN dbo.Regions AS r ON s.region_id = r.region_id
+    INNER JOIN dbo.Products AS p ON s.product_id = p.product_id
+    INNER JOIN dbo.Categories AS c ON p.category_id = c.category_id
+    INNER JOIN dbo.Salespeople AS sp ON s.salesperson_id = sp.salesperson_id
+GROUP BY
+    CUBE (
+        r.region,
+        c.category,
+        sp.salesperson
+    )
+ORDER BY GROUPING_ID (
+        r.region, c.category, sp.salesperson
+    ), r.region, c.category, sp.salesperson;
