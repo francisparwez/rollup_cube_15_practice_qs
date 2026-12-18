@@ -534,3 +534,64 @@ GROUP BY
 ORDER BY GROUPING_ID (
         r.region, c.category, sp.salesperson
     ), r.region, c.category, sp.salesperson;
+
+-- 14. Monthly Sales with ROLLUP
+-- Create a monthly sales report using:
+--     Year
+--     Month
+--     Region
+-- Using ROLLUP , produce:
+--     Year
+--     Month
+--     Region
+--     TotalSales
+-- You should have aggregation levels such as:
+--     2026 January North ...
+--     2026 January South ...
+--     2026 January NULL ← January subtotal
+--     2026 February North ...
+--     2026 February South ...
+--     2026 February NULL ← February subtotal
+--     2026 NULL NULL ← Year subtotal
+--     NULL NULL NULL ← Grand total
+-- Challenge
+-- Use:
+--     YEAR(sale_date)
+--     MONTH(sale_date)
+-- or preferably create a proper month expression.
+
+USE SalesAnalyticsDB;
+GO
+
+SELECT 
+    CASE 
+        WHEN GROUPING(YEAR(s.sale_date)) = 1 THEN 'All Years'
+        ELSE CAST(YEAR(s.sale_date) AS VARCHAR(10))
+    END AS [Year],
+    CASE 
+        WHEN GROUPING(YEAR(s.sale_date)) = 1 THEN 'Grand Total'
+        WHEN GROUPING(MONTH(s.sale_date)) = 1 THEN 'Year Subtotal'
+        ELSE DATENAME(MONTH, s.sale_date)
+    END AS [Month],
+    CASE 
+        WHEN GROUPING(YEAR(s.sale_date)) = 1 THEN '-'
+        WHEN GROUPING(MONTH(s.sale_date)) = 1 THEN '-'
+        WHEN GROUPING(r.region) = 1 THEN 'Month Subtotal'
+        ELSE r.region
+    END AS Region,
+    SUM(s.amount) AS TotalSales
+FROM dbo.Sales s
+INNER JOIN dbo.Regions r 
+    ON s.region_id = r.region_id
+GROUP BY ROLLUP (
+    YEAR(s.sale_date),
+    (MONTH(s.sale_date), DATENAME(MONTH, s.sale_date)),
+    r.region
+)
+ORDER BY 
+    GROUPING(YEAR(s.sale_date)),
+    YEAR(s.sale_date),
+    GROUPING(MONTH(s.sale_date)),
+    MONTH(s.sale_date),
+    GROUPING(r.region),
+    r.region;
